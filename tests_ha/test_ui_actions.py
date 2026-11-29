@@ -47,7 +47,7 @@ async def test_add_action_publishes_it_and_makes_a_button(hass: HomeAssistant, m
     entry = await ui_setup(hass)
     pc_online(hass)
     await hass.async_block_till_done()
-    result = await add(hass, entry, {"name": "Shut down", "kind": "power"}, {"mode": "shutdown", "color": "red"})
+    result = await add(hass, entry, {"name": "Shut down", "kind": "power"}, {"mode": "shutdown"})
     assert result["type"] is FlowResultType.CREATE_ENTRY and result["title"] == "Shut down"
     sub = subentry(entry, "shut_down")
     assert sub.unique_id == f"{PC}_shut_down" and sub.data["computer"] == PC
@@ -59,7 +59,7 @@ async def test_add_action_publishes_it_and_makes_a_button(hass: HomeAssistant, m
     state(hass, "shut_down", "pending")
     await hass.async_block_till_done()
     attrs = hass.states.get(eid).attributes
-    assert attrs["state"] == "pending" and attrs["look"] == {"color": "red", "position": 0}
+    assert attrs["state"] == "pending" and attrs["look"] == {"position": 0}
 
 
 async def test_each_kind_builds_the_definition_the_agent_takes(hass: HomeAssistant, mqtt_mock) -> None:
@@ -116,7 +116,7 @@ async def test_reconfigure_keeps_the_key(hass: HomeAssistant, mqtt_mock) -> None
     assert result["step_id"] == "reconfigure"
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "FPS overlay", "kind": "keys"})
     assert result["step_id"] == "keys"
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"keys": "alt+z", "icon": "gamepad-2"})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"keys": "alt+z"})
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
     sub = entry.subentries[sub.subentry_id]
@@ -126,7 +126,7 @@ async def test_reconfigure_keeps_the_key(hass: HomeAssistant, mqtt_mock) -> None
     state(hass, "toggle_fps", "pending")
     await hass.async_block_till_done()
     st = hass.states.get(entity(hass, "button", f"{PC}_toggle_fps_button"))
-    assert st.attributes["action_name"] == "FPS overlay" and st.attributes["look"]["icon"] == "gamepad-2"
+    assert st.attributes["action_name"] == "FPS overlay"
 
 
 async def test_delete_clears_the_definition_and_entities(hass: HomeAssistant, mqtt_mock) -> None:
@@ -280,3 +280,22 @@ async def test_a_level_for_the_button_beside_the_slider(hass: HomeAssistant, mqt
     result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Volume", "kind": "volume"})
     suggested = {str(k): k.description.get("suggested_value") for k in result["data_schema"].schema if k.description}
     assert suggested.get("press_level") == 30
+
+
+async def test_a_look_from_before_is_kept_on_reconfigure(hass: HomeAssistant, mqtt_mock) -> None:
+    action = {"name": "Toggle FPS", "kind": "keys", "keys": "alt+r", "look": {"color": "red", "icon": "gamepad-2"}}
+    entry = await ui_setup(
+        hass,
+        subentries=[{"subentry_type": "action", "title": "Toggle FPS", "unique_id": f"{PC}_toggle_fps", "data": {"computer": PC, "key": "toggle_fps", "action": action}}],
+    )
+    pc_online(hass)
+    await hass.async_block_till_done()
+    sub = subentry(entry, "toggle_fps")
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "action"), context={"source": SOURCE_RECONFIGURE, "subentry_id": sub.subentry_id}
+    )
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Toggle FPS", "kind": "keys"})
+    assert "color" not in {str(k) for k in result["data_schema"].schema}  # the form no longer asks
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {"keys": "alt+z"})
+    await hass.async_block_till_done()
+    assert entry.subentries[sub.subentry_id].data["action"]["look"] == {"color": "red", "icon": "gamepad-2"}

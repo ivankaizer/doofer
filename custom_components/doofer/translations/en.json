@@ -42,103 +42,65 @@
         },
         "keys": {
           "title": "Key press",
-          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "description": "**{name}**: what it needs. To put it on a Stream Deck, use Doofer Deck.",
           "data": {
-            "keys": "Keys",
-            "color": "Colour on the deck",
-            "icon": "Icon on the deck",
-            "page": "Page on the deck"
+            "keys": "Keys"
           },
           "data_description": {
-            "keys": "Joined with +, e.g. alt+tab, ctrl+shift+s, f11, volume_up.",
-            "color": "Optional. Only for the Doofer deck.",
-            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
-            "page": "Optional. The key is also shown on this page."
+            "keys": "Joined with +, e.g. alt+tab, ctrl+shift+s, f11, volume_up."
           }
         },
         "open": {
           "title": "Open an app, file or URL",
-          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "description": "**{name}**: what it needs. To put it on a Stream Deck, use Doofer Deck.",
           "data": {
             "target": "App, file or URL",
-            "args": "Arguments",
-            "color": "Colour on the deck",
-            "icon": "Icon on the deck",
-            "page": "Page on the deck"
+            "args": "Arguments"
           },
           "data_description": {
             "target": "A program's path, a file, or a link such as steam://open/bigpicture.",
-            "args": "Optional, one per line. Only for a program.",
-            "color": "Optional. Only for the Doofer deck.",
-            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
-            "page": "Optional. The key is also shown on this page."
+            "args": "Optional, one per line. Only for a program."
           }
         },
         "volume": {
           "title": "Volume",
-          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "description": "**{name}**: what it needs. To put it on a Stream Deck, use Doofer Deck.",
           "data": {
             "mode": "What to do",
             "level": "Level",
-            "press_level": "Level for the button",
-            "color": "Colour on the deck",
-            "icon": "Icon on the deck",
-            "page": "Page on the deck"
+            "press_level": "Level for the button"
           },
           "data_description": {
             "level": "0 to 100. Leave it empty to choose the level each time: the action then gets a slider in HA.",
-            "press_level": "Only with the level left empty: what the button in HA and the deck set when pressed. Empty: the button can't be pressed on its own.",
-            "color": "Optional. Only for the Doofer deck.",
-            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
-            "page": "Optional. The key is also shown on this page."
+            "press_level": "Only with the level left empty: what the button in HA and the deck set when pressed. Empty: the button can't be pressed on its own."
           }
         },
         "power": {
           "title": "Power",
-          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "description": "**{name}**: what it needs. To put it on a Stream Deck, use Doofer Deck.",
           "data": {
-            "mode": "What to do",
-            "color": "Colour on the deck",
-            "icon": "Icon on the deck",
-            "page": "Page on the deck"
+            "mode": "What to do"
           },
-          "data_description": {
-            "color": "Optional. Only for the Doofer deck.",
-            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
-            "page": "Optional. The key is also shown on this page."
-          }
+          "data_description": {}
         },
         "info": {
           "title": "Info",
-          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "description": "**{name}**: what it needs. To put it on a Stream Deck, use Doofer Deck.",
           "data": {
-            "mode": "What to report",
-            "color": "Colour on the deck",
-            "icon": "Icon on the deck",
-            "page": "Page on the deck"
+            "mode": "What to report"
           },
-          "data_description": {
-            "color": "Optional. Only for the Doofer deck.",
-            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
-            "page": "Optional. The key is also shown on this page."
-          }
+          "data_description": {}
         },
         "script": {
           "title": "Script",
-          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "description": "**{name}**: what it needs. To put it on a Stream Deck, use Doofer Deck.",
           "data": {
             "shell": "Shell",
             "script": "Script",
-            "timeout_seconds": "Time limit (seconds)",
-            "color": "Colour on the deck",
-            "icon": "Icon on the deck",
-            "page": "Page on the deck"
+            "timeout_seconds": "Time limit (seconds)"
           },
           "data_description": {
-            "script": "Runs as written. The PC shows it in full before you approve it.",
-            "color": "Optional. Only for the Doofer deck.",
-            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
-            "page": "Optional. The key is also shown on this page."
+            "script": "Runs as written. The PC shows it in full before you approve it."
           }
         }
       },
@@ -193,18 +155,6 @@
         "pwsh": "PowerShell 7 (pwsh)",
         "bash": "bash",
         "sh": "sh"
-      }
-    },
-    "color": {
-      "options": {
-        "red": "Red",
-        "orange": "Orange",
-        "yellow": "Yellow",
-        "green": "Green",
-        "teal": "Teal",
-        "blue": "Blue",
-        "purple": "Purple",
-        "pink": "Pink"
       }
     }
   },
