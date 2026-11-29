@@ -11,13 +11,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import SCREENSHOT_MODES, SIGNAL_NEW_ACTION
+from .const import SIGNAL_ADD_ENTITY
 from .entity import DooferActionEntity
 from .hub import Hub
-
-
-def is_info(action: dict) -> bool:
-    return action.get("kind") == "info" and action.get("mode") not in SCREENSHOT_MODES
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -25,10 +21,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     @callback
     def add(cid: str, key: str) -> None:
-        if is_info(hub.action_config(cid, key) or {}):
-            async_add_entities([InfoSensor(hub, cid, key)])
+        async_add_entities([InfoSensor(hub, cid, key)])
 
-    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_NEW_ACTION, add))
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADD_ENTITY.format("sensor"), add))
 
 
 class InfoSensor(DooferActionEntity, SensorEntity):

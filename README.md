@@ -176,6 +176,8 @@ tree.
   ```
 
   `status` is `ok`, `failed` or `timeout` (`wait`, 10 s by default, up to 60).
+- **Sliders** (`number`) set a value an action asks for on each press,
+  such as a volume level: moving one presses the action with it.
 - **Sensors** show the last answer of Info actions; **images** the last
   screenshot.
 - **Scenarios**: write an HA script that presses buttons in turn.

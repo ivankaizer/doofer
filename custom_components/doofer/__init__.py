@@ -44,7 +44,7 @@ from .hub import ID_RE, KEY_RE, Hub
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.IMAGE, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.IMAGE, Platform.NUMBER, Platform.SENSOR]
 
 
 def _key(value: Any) -> str:

@@ -26,7 +26,7 @@ MAX_WAIT = 60.0
 
 SIGNAL_COMPUTER = "doofer_computer_{}"  # .format(computer id): something changed
 SIGNAL_NEW_COMPUTER = "doofer_new_computer"
-SIGNAL_NEW_ACTION = "doofer_new_action"
+SIGNAL_ADD_ENTITY = "doofer_add_{}"  # .format(platform), with (computer id, key)
 
 # Kinds and modes, as the agent knows them (internal/action).
 KINDS = ("open", "volume", "power", "info", "script", "keys")

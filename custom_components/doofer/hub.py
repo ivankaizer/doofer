@@ -28,10 +28,11 @@ from .const import (
     PREFIX,
     PROTOCOL,
     SIGNAL_COMPUTER,
-    SIGNAL_NEW_ACTION,
+    SIGNAL_ADD_ENTITY,
     SIGNAL_NEW_COMPUTER,
     STATE_APPROVED,
 )
+from .kinds import ACTION_PLATFORMS, wants
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -111,7 +112,8 @@ class Hub:
         self._unsubscribe: list = []
         self._waiting: dict[str, asyncio.Future] = {}
         self._images: dict[str, bytes] = {}  # run id -> image, until its result
-        self._known_entities: set[tuple[str, str]] = set()
+        # platform -> (computer id, key) of the action entities made
+        self._entities: dict[str, set[tuple[str, str]]] = {p: set() for p in ACTION_PLATFORMS}
 
     def computer(self, cid: str) -> Computer:
         c = self.computers.get(cid)
@@ -154,20 +156,22 @@ class Hub:
         for cid, actions in self.configured.items():
             self.computer(cid)
             for key, action in actions.items():
-                if (cid, key) not in self._known_entities:
-                    self._known_entities.add((cid, key))
-                    async_dispatcher_send(self.hass, SIGNAL_NEW_ACTION, cid, key)
+                for platform in ACTION_PLATFORMS:
+                    if wants(platform, action) and (cid, key) not in self._entities[platform]:
+                        self._entities[platform].add((cid, key))
+                        async_dispatcher_send(self.hass, SIGNAL_ADD_ENTITY.format(platform), cid, key)
                 await mqtt.async_publish(
                     self.hass, f"{PREFIX}/{cid}/actions/{key}/definition", definition_payload(action), qos=1, retain=True
                 )
-        # Entities of actions no longer configured.
+        # Entities an action no longer has: it is gone, or it changed kind.
         registry = er.async_get(self.hass)
-        for cid, key in list(self._known_entities):
-            if key in self.configured.get(cid, {}):
-                continue
-            self._known_entities.discard((cid, key))
-            for platform, suffix in (("button", "button"), ("sensor", "sensor"), ("image", "image")):
-                entity_id = registry.async_get_entity_id(platform, "doofer", f"{cid}_{key}_{suffix}")
+        for platform, made in self._entities.items():
+            for cid, key in list(made):
+                action = self.action_config(cid, key)
+                if action is not None and wants(platform, action):
+                    continue
+                made.discard((cid, key))
+                entity_id = registry.async_get_entity_id(platform, "doofer", f"{cid}_{key}_{platform}")
                 if entity_id:
                     registry.async_remove(entity_id)
         # Keys on the broker no longer configured.

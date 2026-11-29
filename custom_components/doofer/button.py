@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_PRESS_PARAMS, PRESS_WAIT, SIGNAL_NEW_ACTION
+from .const import CONF_PRESS_PARAMS, PRESS_WAIT, SIGNAL_ADD_ENTITY
 from .entity import DooferActionEntity
 from .hub import Hub
 
@@ -23,7 +23,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     def add(cid: str, key: str) -> None:
         async_add_entities([ActionButton(hub, cid, key)])
 
-    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_NEW_ACTION, add))
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADD_ENTITY.format("button"), add))
 
 
 class ActionButton(DooferActionEntity, ButtonEntity):
@@ -96,7 +96,7 @@ class ActionButton(DooferActionEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         if self._needs_values():
-            raise HomeAssistantError(f"{self.name} needs values: press it with doofer.run, or give it fixed ones (a level in the form, press_params in YAML).")
+            raise HomeAssistantError(f"{self.name} needs values: use its slider, doofer.run, or give it fixed ones (a level in the form, press_params in YAML).")
         run = await self.hub.async_run(self.cid, self.key, self.config.get(CONF_PRESS_PARAMS), PRESS_WAIT)
         if run["status"] == "timeout":
             raise HomeAssistantError(f"{self.name}: no answer from the PC in time.")
