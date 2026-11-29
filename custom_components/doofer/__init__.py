@@ -1,8 +1,9 @@
 """Doofer: your PCs as Home Assistant devices, with actions approved on the PC.
 
-Actions are written in YAML under `doofer:`. The integration proposes them
-to each PC over MQTT; the agent on the PC runs an action only after that
-exact version was approved there.
+Actions are made in the UI (Doofer → Add action, one config subentry each)
+or written in YAML under `doofer:`. The integration proposes them to each
+PC over MQTT; the agent on the PC runs an action only after that exact
+version was approved there.
 """
 
 from __future__ import annotations
@@ -23,10 +24,12 @@ from homeassistant.helpers.reload import async_integration_yaml_config
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    COLORS,
     CONF_ACTIONS,
     CONF_COMPUTERS,
     CONF_PRESS_PARAMS,
     DOMAIN,
+    SUBENTRY_ACTION,
     KINDS,
     MAX_WAIT,
     PRESS_WAIT,
@@ -67,8 +70,6 @@ PARAM_SCHEMA = vol.Schema(
         vol.Optional("options"): [cv.string],
     }
 )
-
-COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]
 
 # How a key looks on a deck that draws its own (the Doofer deck). Only
 # appearance: it is not sent to the PC and needs no approval.
@@ -139,7 +140,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = hub
     await hub.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await hub.async_apply_yaml(hass.data[DOMAIN].get("yaml", []))
+    await hub.async_apply(configured_actions(hass, entry))
+    # Adding, changing or deleting an action in the UI updates the entry.
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
 
     @callback
     def watch(cid: str) -> None:
@@ -163,7 +166,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         conf = await async_integration_yaml_config(hass, DOMAIN)
         computers = (conf or {}).get(DOMAIN, {}).get(CONF_COMPUTERS, [])
         hass.data[DOMAIN]["yaml"] = computers
-        await hub.async_apply_yaml(computers)
+        await hub.async_apply(configured_actions(hass, entry))
 
     hass.services.async_register(DOMAIN, SERVICE_RUN, run, schema=RUN_SCHEMA, supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, SERVICE_RELOAD, reload)
@@ -180,13 +183,38 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return ok
 
 
+def configured_actions(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, dict[str, dict[str, Any]]]:
+    """Every action, by computer id and key: YAML's first, in YAML order,
+    then the UI's in the order they were added. A key in both is YAML's."""
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for c in hass.data.get(DOMAIN, {}).get("yaml", []):
+        out.setdefault(c["id"], {}).update(c.get(CONF_ACTIONS) or {})
+    for sub in entry.subentries.values():
+        if sub.subentry_type != SUBENTRY_ACTION:
+            continue
+        cid, key, action = sub.data.get("computer"), sub.data.get("key"), sub.data.get("action")
+        if not cid or not key or not isinstance(action, dict):
+            continue
+        actions = out.setdefault(cid, {})
+        if key in actions:
+            _LOGGER.warning("Action %s of %s is in YAML and in the UI; YAML's is used", key, cid)
+            continue
+        actions[key] = dict(action)
+    return out
+
+
+async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    hub: Hub = entry.runtime_data
+    await hub.async_apply(configured_actions(hass, entry))
+
+
 @callback
 def _update_issues(hass: HomeAssistant, hub: Hub, cid: str) -> None:
     """Say in Repairs which actions of a PC wait for approval or are invalid."""
     c = hub.computers.get(cid)
     if c is None:
         return
-    wanted = hub.yaml.get(cid, {})
+    wanted = hub.configured.get(cid, {})
     pending = sorted(wanted[k]["name"] for k, a in c.actions.items() if k in wanted and a.state == STATE_PENDING)
     invalid = sorted(
         f"{wanted[k]['name']}: {a.error}" for k, a in c.actions.items() if k in wanted and a.state == STATE_INVALID

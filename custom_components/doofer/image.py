@@ -20,7 +20,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     @callback
     def add(cid: str, key: str) -> None:
-        action = hub.yaml_action(cid, key) or {}
+        action = hub.action_config(cid, key) or {}
         if action.get("kind") == "info" and action.get("mode") in SCREENSHOT_MODES:
             async_add_entities([Screenshot(hass, hub, cid, key)])
 

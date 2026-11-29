@@ -3,9 +3,9 @@
 The agent on each PC speaks doofer's own protocol over MQTT and knows
 nothing about Home Assistant (see spec/SPEC-mqtt-link.md and
 spec/SPEC-agent-actions.md in the repository). The hub subscribes to every
-PC's topics, keeps what they say, publishes the actions written in YAML,
-and presses them. The agent stays the judge: it runs only versions approved
-on the PC, so nothing here decides what may run.
+PC's topics, keeps what they say, publishes the actions made in the UI or
+written in YAML, and presses them. The agent stays the judge: it runs only
+versions approved on the PC, so nothing here decides what may run.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ _LOGGER = logging.getLogger(__name__)
 ID_RE = re.compile(r"^[0-9a-f]{16}$")
 KEY_RE = re.compile(r"^[a-z0-9_]{1,64}$")
 
-# Fields of a definition the agent knows; anything else in YAML stays here.
+# Fields of a definition the agent knows; anything else (look, press_params) stays here.
 DEFINITION_FIELDS = (
     "name",
     "kind",
@@ -55,7 +55,7 @@ DEFINITION_FIELDS = (
 
 
 def definition_payload(action: dict[str, Any]) -> str:
-    """Return the JSON the agent gets for an action written in YAML."""
+    """Return the JSON the agent gets for an action."""
     body = {k: action[k] for k in DEFINITION_FIELDS if k in action and action[k] not in (None, "", [])}
     if "timeout_seconds" not in body:
         if action.get("kind") == "power":
@@ -106,8 +106,8 @@ class Hub:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.computers: dict[str, Computer] = {}
-        # computer id -> key -> the action as written in YAML
-        self.yaml: dict[str, dict[str, dict[str, Any]]] = {}
+        # computer id -> key -> the action, from YAML and the UI
+        self.configured: dict[str, dict[str, dict[str, Any]]] = {}
         self._unsubscribe: list = []
         self._waiting: dict[str, asyncio.Future] = {}
         self._images: dict[str, bytes] = {}  # run id -> image, until its result
@@ -145,12 +145,13 @@ class Hub:
             if not fut.done():
                 fut.cancel()
 
-    # --- YAML ---
+    # --- configured actions ---
 
-    async def async_apply_yaml(self, computers: list[dict[str, Any]]) -> None:
-        """Take the actions written in YAML and publish them to the PCs."""
-        self.yaml = {c["id"]: dict(c.get("actions") or {}) for c in computers}
-        for cid, actions in self.yaml.items():
+    async def async_apply(self, configured: dict[str, dict[str, dict[str, Any]]]) -> None:
+        """Take every configured action (computer id -> key -> action) and
+        publish it to its PC; clear what is no longer configured."""
+        self.configured = {cid: dict(actions) for cid, actions in configured.items()}
+        for cid, actions in self.configured.items():
             self.computer(cid)
             for key, action in actions.items():
                 if (cid, key) not in self._known_entities:
@@ -159,34 +160,34 @@ class Hub:
                 await mqtt.async_publish(
                     self.hass, f"{PREFIX}/{cid}/actions/{key}/definition", definition_payload(action), qos=1, retain=True
                 )
-        # Entities of actions that YAML no longer has.
+        # Entities of actions no longer configured.
         registry = er.async_get(self.hass)
         for cid, key in list(self._known_entities):
-            if key in self.yaml.get(cid, {}):
+            if key in self.configured.get(cid, {}):
                 continue
             self._known_entities.discard((cid, key))
             for platform, suffix in (("button", "button"), ("sensor", "sensor"), ("image", "image")):
                 entity_id = registry.async_get_entity_id(platform, "doofer", f"{cid}_{key}_{suffix}")
                 if entity_id:
                     registry.async_remove(entity_id)
-        # Keys on the broker that YAML no longer has.
+        # Keys on the broker no longer configured.
         for cid, c in self.computers.items():
             for key in list(c.on_broker):
-                if key not in self.yaml.get(cid, {}):
+                if key not in self.configured.get(cid, {}):
                     await self._clear_definition(cid, key)
         for cid in self.computers:
             self._changed(cid)
 
     async def _clear_definition(self, cid: str, key: str) -> None:
-        _LOGGER.info("Removing action %s from %s: it is no longer in YAML", key, cid)
+        _LOGGER.info("Removing action %s from %s: it is no longer configured", key, cid)
         await mqtt.async_publish(self.hass, f"{PREFIX}/{cid}/actions/{key}/definition", "", qos=1, retain=True)
 
-    def yaml_action(self, cid: str, key: str) -> dict[str, Any] | None:
-        return self.yaml.get(cid, {}).get(key)
+    def action_config(self, cid: str, key: str) -> dict[str, Any] | None:
+        return self.configured.get(cid, {}).get(key)
 
     def position(self, cid: str, key: str) -> int:
-        """Where the action is in YAML: the order keys are shown in."""
-        for i, k in enumerate(self.yaml.get(cid, {})):
+        """Where the action is among its PC's: the order keys are shown in."""
+        for i, k in enumerate(self.configured.get(cid, {})):
             if k == key:
                 return i
         return 0
@@ -282,7 +283,7 @@ class Hub:
             c.on_broker.discard(key)
             return
         c.on_broker.add(key)
-        if key not in self.yaml.get(cid, {}):
+        if key not in self.configured.get(cid, {}):
             self.hass.async_create_task(self._clear_definition(cid, key))
 
     @callback
@@ -322,8 +323,8 @@ class Hub:
     async def async_run(self, cid: str, key: str, params: dict[str, Any] | None, wait: float) -> dict[str, Any]:
         """Press an action and wait up to wait seconds for its result."""
         c = self.computers.get(cid)
-        if c is None or self.yaml_action(cid, key) is None:
-            return _failed("", f"There is no action {key!r} for computer {cid} in Doofer's YAML.")
+        if c is None or self.action_config(cid, key) is None:
+            return _failed("", f"Doofer has no action {key!r} for computer {cid}.")
         a = c.actions.get(key)
         if a is None or a.state is None or not a.hash:
             return _failed("", "The PC has not answered for this action yet (is it online and linked?).")

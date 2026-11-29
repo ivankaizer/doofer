@@ -48,15 +48,15 @@ class ActionButton(DooferActionEntity, ButtonEntity):
             "info": "mdi:information-outline",
             "script": "mdi:script-text-outline",
             "keys": "mdi:keyboard-outline",
-        }.get(self.yaml.get("kind", ""))
+        }.get(self.config.get("kind", ""))
 
     def _needs_values(self) -> bool:
-        return bool(self.yaml.get("params")) and not self.yaml.get(CONF_PRESS_PARAMS)
+        return bool(self.config.get("params")) and not self.config.get(CONF_PRESS_PARAMS)
 
     @property
     def available(self) -> bool:
         a = self.computer.actions.get(self.key)
-        return bool(self.yaml) and self.computer.online and a is not None and a.state is not None
+        return bool(self.config) and self.computer.online and a is not None and a.state is not None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -81,11 +81,11 @@ class ActionButton(DooferActionEntity, ButtonEntity):
                 "doofer_computer": self.cid,
                 "computer_name": self.computer.name,
                 "action_name": self.name,
-                "kind": self.yaml.get("kind"),
-                "power": self.yaml.get("kind") == "power",
-                "params": self.yaml.get("params") or [],
+                "kind": self.config.get("kind"),
+                "power": self.config.get("kind") == "power",
+                "params": self.config.get("params") or [],
                 "needs_values": self._needs_values(),
-                "look": {**(self.yaml.get("look") or {}), "position": self.hub.position(self.cid, self.key)},
+                "look": {**(self.config.get("look") or {}), "position": self.hub.position(self.cid, self.key)},
             }
         )
         if a and a.error:
@@ -96,8 +96,8 @@ class ActionButton(DooferActionEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         if self._needs_values():
-            raise HomeAssistantError(f"{self.name} needs values: press it with doofer.run, or give it press_params in YAML.")
-        run = await self.hub.async_run(self.cid, self.key, self.yaml.get(CONF_PRESS_PARAMS), PRESS_WAIT)
+            raise HomeAssistantError(f"{self.name} needs values: press it with doofer.run, or give it fixed ones (a level in the form, press_params in YAML).")
+        run = await self.hub.async_run(self.cid, self.key, self.config.get(CONF_PRESS_PARAMS), PRESS_WAIT)
         if run["status"] == "timeout":
             raise HomeAssistantError(f"{self.name}: no answer from the PC in time.")
         if run["status"] != "ok":

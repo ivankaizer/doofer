@@ -51,9 +51,9 @@ class DooferActionEntity(DooferEntity):
         self.key = key
 
     @property
-    def yaml(self) -> dict:
-        return self.hub.yaml_action(self.cid, self.key) or {}
+    def config(self) -> dict:
+        return self.hub.action_config(self.cid, self.key) or {}
 
     @property
     def name(self) -> str:
-        return self.yaml.get("name", self.key)
+        return self.config.get("name", self.key)
