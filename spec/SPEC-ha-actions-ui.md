@@ -55,6 +55,10 @@ under `doofer:`; `doofer.reload` reads it again.
   left empty) also gets a slider (`number`, 0.2.2): setting it presses the
   action with that value. Changing an action's kind adds and removes its
   sensor, image and slider to match.
+- With the level left empty, a **level for the button** (0.2.3) is what
+  the HA button and the deck press with (`press_params`, kept in HA, so no
+  new approval); the slider sets any other level. `doofer.run` without
+  values takes the same.
 
 ## Success Criteria
 

@@ -96,6 +96,7 @@ def details_schema(kind: str) -> vol.Schema:
     elif kind == "volume":
         fields[vol.Required("mode", default="set")] = _select(list(VOLUME_MODES), "volume_mode", dropdown=False)
         fields[vol.Optional("level")] = _number(0, 100)
+        fields[vol.Optional("press_level")] = _number(0, 100)
     elif kind == "power":
         fields[vol.Required("mode")] = _select(list(POWER_MODES), "power_mode", dropdown=False)
     elif kind == "info":
@@ -139,6 +140,11 @@ def build_action(name: str, kind: str, inp: dict[str, Any]) -> tuple[dict[str, A
                 # Chosen on each press: through doofer.run or a deck.
                 action["level"] = "{level}"
                 action["params"] = [{"name": "level", "type": "int", "min": 0, "max": 100}]
+                press = inp.get("press_level")
+                if press not in (None, ""):
+                    # What the button (and a deck) presses with; a slider
+                    # sets any other level.
+                    action["press_params"] = {"level": int(float(press))}
             else:
                 n = int(float(level))
                 if not 0 <= n <= 100:
@@ -167,6 +173,9 @@ def form_values(action: dict[str, Any]) -> dict[str, Any]:
     level = action.get("level")
     if level is not None and str(level).isdigit():
         values["level"] = int(level)
+    press = (action.get("press_params") or {}).get("level")
+    if isinstance(press, (int, float)):
+        values["press_level"] = int(press)
     values.update(action.get("look") or {})
     return values
 

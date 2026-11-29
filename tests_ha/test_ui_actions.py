@@ -245,3 +245,38 @@ async def test_changing_the_kind_changes_the_entities(hass: HomeAssistant, mqtt_
     await change("volume", {"mode": "set"})
     assert entity(hass, "image", f"{PC}_thing_image") is None and entity(hass, "number", f"{PC}_thing_number")
     assert entity(hass, "button", f"{PC}_thing_button")
+
+
+async def test_a_level_for_the_button_beside_the_slider(hass: HomeAssistant, mqtt_mock) -> None:
+    from test_doofer import answer_presses
+
+    entry = await ui_setup(hass)
+    pc_online(hass)
+    await hass.async_block_till_done()
+    await add(hass, entry, {"name": "Volume", "kind": "volume"}, {"mode": "set", "press_level": 30})
+    assert "press_params" not in json.loads(published(mqtt_mock, "actions/volume/definition")[-1])  # not the PC's business
+    state(hass, "volume", "approved")
+    await hass.async_block_till_done()
+    assert entity(hass, "number", f"{PC}_volume_number")  # the slider stays
+    bid = entity(hass, "button", f"{PC}_volume_button")
+    assert hass.states.get(bid).attributes["needs_values"] is False
+    task = hass.async_create_task(hass.services.async_call("button", "press", {"entity_id": bid}, blocking=True))
+    press = await answer_presses(hass, mqtt_mock, {"status": "ok"})
+    await task
+    assert press["params"] == {"level": 30}
+    # doofer.run without values (as the deck presses) takes the same level.
+    mqtt_mock.async_publish.reset_mock()
+    task = hass.async_create_task(
+        hass.services.async_call(DOMAIN, "run", {"computer": PC, "action": "volume"}, blocking=True, return_response=True)
+    )
+    press = await answer_presses(hass, mqtt_mock, {"status": "ok"})
+    await task
+    assert press["params"] == {"level": 30}
+    # Reconfigure shows it again.
+    sub = subentry(entry, "volume")
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "action"), context={"source": SOURCE_RECONFIGURE, "subentry_id": sub.subentry_id}
+    )
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Volume", "kind": "volume"})
+    suggested = {str(k): k.description.get("suggested_value") for k in result["data_schema"].schema if k.description}
+    assert suggested.get("press_level") == 30

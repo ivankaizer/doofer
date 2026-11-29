@@ -131,7 +131,7 @@ async def test_button_follows_approval(hass: HomeAssistant, mqtt_mock) -> None:
     # A button whose action needs values and has no press_params says so.
     state(hass, "volume", "approved")
     await hass.async_block_till_done()
-    with pytest.raises(HomeAssistantError, match="needs values"):
+    with pytest.raises(HomeAssistantError, match="needs a value"):
         await hass.services.async_call("button", "press", {"entity_id": entity(hass, "button", f"{PC}_volume_button")}, blocking=True)
     # Offline: unavailable.
     fire(hass, "status", "offline")

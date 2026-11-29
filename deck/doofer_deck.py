@@ -231,7 +231,7 @@ def buttons_from_api(actions: list, params: dict) -> list[Button]:
                 approved=bool(a.get("approved")),
                 power=power,
                 params=given,
-                needs=bool(a.get("params")) and not given,
+                needs=bool(a.get("params")) and not given and a.get("needs_values") is not False,
                 **_look(a, kind, power),
             )
         )
@@ -402,6 +402,8 @@ class Api:
                     "computer": a.get("computer_name", ""),
                     "approved": a.get("state") == "approved",
                     "params": a.get("params") or [],
+                    # False when Home Assistant gives the values for a press.
+                    "needs_values": a.get("needs_values"),
                     "power": bool(a.get("power")),
                     "look": {"color": look.get("color", ""), "icon": look.get("icon", ""),
                              "page_id": look.get("page", ""), "position": int(look.get("position") or 0)},
@@ -589,7 +591,7 @@ class Controller:
             if not b.approved:
                 return self.note(b, "Approve on PC", f"{b.name}: waiting for approval on the PC", now)
             if b.needs:
-                return self.note(b, "Needs a value", f"{b.name} asks for a value: give it in the config (params: {b.key})", now)
+                return self.note(b, "Needs a value", f"{b.name} asks for a value: set a level for the button in Home Assistant (or params: in the config)", now)
             if not self.online(b):
                 computer = self.computers.get(str(b.computer_id))
                 mac = self.wake_mac(computer)
