@@ -51,6 +51,10 @@ under `doofer:`; `doofer.reload` reads it again.
   script without `\r`); the PC still judges every definition, and an
   invalid one shows in Repairs as before.
 - The integration's texts are in English and Russian.
+- An action that asks for one whole number on each press (a volume level
+  left empty) also gets a slider (`number`, 0.2.2): setting it presses the
+  action with that value. Changing an action's kind adds and removes its
+  sensor, image and slider to match.
 
 ## Success Criteria
 

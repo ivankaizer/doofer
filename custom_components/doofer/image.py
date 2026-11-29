@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import SCREENSHOT_MODES, SIGNAL_COMPUTER, SIGNAL_NEW_ACTION
+from .const import SIGNAL_ADD_ENTITY, SIGNAL_COMPUTER
 from .entity import DooferActionEntity
 from .hub import Hub
 
@@ -20,11 +20,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     @callback
     def add(cid: str, key: str) -> None:
-        action = hub.action_config(cid, key) or {}
-        if action.get("kind") == "info" and action.get("mode") in SCREENSHOT_MODES:
-            async_add_entities([Screenshot(hass, hub, cid, key)])
+        async_add_entities([Screenshot(hass, hub, cid, key)])
 
-    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_NEW_ACTION, add))
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_ADD_ENTITY.format("image"), add))
 
 
 class Screenshot(DooferActionEntity, ImageEntity):

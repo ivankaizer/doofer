@@ -196,3 +196,52 @@ async def test_choose_between_pcs(hass: HomeAssistant, mqtt_mock) -> None:
     assert subentry(entry, "lock").data["computer"] == OTHER
     calls = [c.args[0] for c in mqtt_mock.async_publish.call_args_list]
     assert f"doofer/{OTHER}/actions/lock/definition" in calls
+
+
+async def test_a_level_chosen_each_press_gets_a_slider(hass: HomeAssistant, mqtt_mock) -> None:
+    from test_doofer import answer_presses
+
+    entry = await ui_setup(hass)
+    pc_online(hass)
+    await hass.async_block_till_done()
+    await add(hass, entry, {"name": "Volume", "kind": "volume"}, {"mode": "set"})
+    await add(hass, entry, {"name": "Volume 30", "kind": "volume"}, {"mode": "set", "level": 30})
+    assert entity(hass, "number", f"{PC}_volume_30_number") is None  # a fixed level: only the button
+    eid = entity(hass, "number", f"{PC}_volume_number")
+    assert eid
+    state(hass, "volume", "approved")
+    await hass.async_block_till_done()
+    st = hass.states.get(eid)
+    assert st.state == "unknown" and st.attributes["min"] == 0 and st.attributes["max"] == 100
+    task = hass.async_create_task(
+        hass.services.async_call("number", "set_value", {"entity_id": eid, "value": 35}, blocking=True)
+    )
+    press = await answer_presses(hass, mqtt_mock, {"status": "ok", "output": "Volume 35"})
+    await task
+    assert press["key"] == "volume" and press["params"] == {"level": 35}
+    assert hass.states.get(eid).state == "35.0"
+
+
+async def test_changing_the_kind_changes_the_entities(hass: HomeAssistant, mqtt_mock) -> None:
+    entry = await ui_setup(hass)
+    pc_online(hass)
+    await hass.async_block_till_done()
+    await add(hass, entry, {"name": "Thing", "kind": "keys"}, {"keys": "f1"})
+    assert entity(hass, "sensor", f"{PC}_thing_sensor") is None
+    sub = subentry(entry, "thing")
+
+    async def change(kind, details):
+        result = await hass.config_entries.subentries.async_init(
+            (entry.entry_id, "action"), context={"source": SOURCE_RECONFIGURE, "subentry_id": sub.subentry_id}
+        )
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"name": "Thing", "kind": kind})
+        await hass.config_entries.subentries.async_configure(result["flow_id"], details)
+        await hass.async_block_till_done()
+
+    await change("info", {"mode": "cpu_temp"})
+    assert entity(hass, "sensor", f"{PC}_thing_sensor") and entity(hass, "button", f"{PC}_thing_button")
+    await change("info", {"mode": "screenshot"})
+    assert entity(hass, "sensor", f"{PC}_thing_sensor") is None and entity(hass, "image", f"{PC}_thing_image")
+    await change("volume", {"mode": "set"})
+    assert entity(hass, "image", f"{PC}_thing_image") is None and entity(hass, "number", f"{PC}_thing_number")
+    assert entity(hass, "button", f"{PC}_thing_button")
