@@ -50,7 +50,7 @@ func startLink(t *testing.T, s Settings) (*Link, func()) {
 func TestParseBroker(t *testing.T) {
 	good := map[string]string{
 		"mqtt://homeassistant.local":     "homeassistant.local:1883",
-		"mqtt://192.168.1.10:1884":      "192.168.1.10:1884",
+		"mqtt://192.168.1.10:1884":       "192.168.1.10:1884",
 		"mqtts://ha.example.com":         "ha.example.com:8883",
 		" mqtts://ha.example.com:8884/ ": "ha.example.com:8884",
 		"mqtt://[fd6c::1]":               "[fd6c::1]:1883",

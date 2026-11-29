@@ -2,10 +2,10 @@ package agent
 
 import (
 	"bytes"
-	"github.com/ivankaizer/doofer/internal/agent/link"
-	"github.com/ivankaizer/doofer/internal/agent/link/linktest"
 	"context"
 	"errors"
+	"github.com/ivankaizer/doofer/internal/agent/link"
+	"github.com/ivankaizer/doofer/internal/agent/link/linktest"
 	"os"
 	"path/filepath"
 	"slices"
