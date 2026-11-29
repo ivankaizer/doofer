@@ -229,10 +229,19 @@ func TestReconnectsAfterBrokerRestart(t *testing.T) {
 	if _, ok := w.WaitFor(Topic(s.ID, "status"), 10*time.Second, linktest.Is(StatusOnline)); !ok {
 		t.Fatal("did not come back online after the broker restarted")
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	if len(states) < 2 || states[len(states)-1] != true || !contains(states, false) {
-		t.Errorf("OnState heard %v, want a drop and then a connect", states)
+	// "online" is published just before OnState hears the connect: wait for it.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		mu.Lock()
+		got := append([]bool(nil), states...)
+		mu.Unlock()
+		if len(got) >= 2 && got[len(got)-1] && contains(got, false) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("OnState heard %v, want a drop and then a connect", got)
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 
