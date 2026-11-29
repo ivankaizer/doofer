@@ -91,12 +91,12 @@ class ActionButton(DooferActionEntity, ButtonEntity):
         if a and a.error:
             attrs["error"] = a.error
         if self._needs_values():
-            attrs["needs"] = "values: use doofer.run or press_params"
+            attrs["needs"] = "values: use its slider or doofer.run, or set a level for the button"
         return attrs
 
     async def async_press(self) -> None:
         if self._needs_values():
-            raise HomeAssistantError(f"{self.name} needs values: use its slider, doofer.run, or give it fixed ones (a level in the form, press_params in YAML).")
+            raise HomeAssistantError(f"{self.name} needs a value: use its slider or doofer.run, or set a level for the button (Reconfigure; press_params in YAML).")
         run = await self.hub.async_run(self.cid, self.key, self.config.get(CONF_PRESS_PARAMS), PRESS_WAIT)
         if run["status"] == "timeout":
             raise HomeAssistantError(f"{self.name}: no answer from the PC in time.")

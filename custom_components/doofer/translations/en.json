@@ -80,12 +80,14 @@
           "data": {
             "mode": "What to do",
             "level": "Level",
+            "press_level": "Level for the button",
             "color": "Colour on the deck",
             "icon": "Icon on the deck",
             "page": "Page on the deck"
           },
           "data_description": {
-            "level": "0 to 100. Leave it empty to choose the level on each press (doofer.run or a deck); then the button in HA can't be pressed on its own.",
+            "level": "0 to 100. Leave it empty to choose the level each time: the action then gets a slider in HA.",
+            "press_level": "Only with the level left empty: what the button in HA and the deck set when pressed. Empty: the button can't be pressed on its own.",
             "color": "Optional. Only for the Doofer deck.",
             "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
             "page": "Optional. The key is also shown on this page."

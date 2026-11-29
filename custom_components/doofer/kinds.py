@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .const import CONF_PRESS_PARAMS, SCREENSHOT_MODES
+from .const import SCREENSHOT_MODES
 
 # Platforms an action's entities are on; each entity's unique id is
 # "<computer>_<key>_<platform>".
@@ -15,7 +15,7 @@ def number_param(action: dict[str, Any]) -> dict[str, Any] | None:
     """The one whole-number value an action asks for on each press (a volume
     level), which a slider can give; None for any other action."""
     params = action.get("params") or []
-    if len(params) != 1 or params[0].get("type") != "int" or action.get(CONF_PRESS_PARAMS):
+    if len(params) != 1 or params[0].get("type") != "int":
         return None
     return params[0]
 

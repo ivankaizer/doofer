@@ -25,6 +25,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
+    CONF_PRESS_PARAMS,
     PREFIX,
     PROTOCOL,
     SIGNAL_COMPUTER,
@@ -327,8 +328,12 @@ class Hub:
     async def async_run(self, cid: str, key: str, params: dict[str, Any] | None, wait: float) -> dict[str, Any]:
         """Press an action and wait up to wait seconds for its result."""
         c = self.computers.get(cid)
-        if c is None or self.action_config(cid, key) is None:
+        action = self.action_config(cid, key)
+        if c is None or action is None:
             return _failed("", f"Doofer has no action {key!r} for computer {cid}.")
+        # Values not given take the action's values for a button press, so a
+        # deck or an automation presses it as its button does.
+        params = {**(action.get(CONF_PRESS_PARAMS) or {}), **(params or {})}
         a = c.actions.get(key)
         if a is None or a.state is None or not a.hash:
             return _failed("", "The PC has not answered for this action yet (is it online and linked?).")

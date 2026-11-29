@@ -112,6 +112,15 @@ class Layout(unittest.TestCase):
         self.assertEqual([(b.needs, b.params) for b in bs],
                          [(False, {"level": 30}), (True, None), (False, {"level": 20})])
 
+    def test_values_set_in_home_assistant(self):
+        # A level for the button set in HA: the deck presses without values
+        # of its own, and HA fills them in.
+        level = [{"name": "level", "type": "int"}]
+        a = action("pc/volume", "Volume", "volume", params=level)
+        a["needs_values"] = False
+        b = cd.buttons_from_api([a], {})[0]
+        self.assertEqual((b.needs, b.params), (False, None))
+
     def test_views_page_through_all_and_pages(self):
         bs = [cd.Button(key=str(i), name=f"k{i}", kind="keys", page_id="Games" if i < 3 else "") for i in range(10)]
         views = cd.build_views(bs, [{"id": "Games", "name": "Games"}, {"id": "Empty", "name": "Empty"}], [])
