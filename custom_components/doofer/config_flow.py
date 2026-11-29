@@ -31,7 +31,6 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import slugify
 
 from .const import (
-    COLORS,
     CONF_ACTIONS,
     DOMAIN,
     INFO_MODES,
@@ -42,7 +41,6 @@ from .const import (
     VOLUME_MODES,
 )
 
-LOOK_FIELDS = ("color", "icon", "page")
 MAX_KEY = 64
 
 
@@ -86,7 +84,7 @@ def _number(lo: int, hi: int) -> NumberSelector:
 
 
 def details_schema(kind: str) -> vol.Schema:
-    """The second step: what this kind of action needs, then its look."""
+    """The second step: what this kind of action needs."""
     fields: dict[Any, Any] = {}
     if kind == "keys":
         fields[vol.Required("keys")] = TextSelector()
@@ -105,9 +103,6 @@ def details_schema(kind: str) -> vol.Schema:
         fields[vol.Required("shell")] = _select(list(SHELLS), "shell")
         fields[vol.Required("script")] = TextSelector(TextSelectorConfig(multiline=True))
         fields[vol.Optional("timeout_seconds", default=30)] = _number(1, 600)
-    fields[vol.Optional("color")] = _select(list(COLORS), "color")
-    fields[vol.Optional("icon")] = TextSelector()
-    fields[vol.Optional("page")] = TextSelector()
     return vol.Schema(fields)
 
 
@@ -161,9 +156,6 @@ def build_action(name: str, kind: str, inp: dict[str, Any]) -> tuple[dict[str, A
             errors["script"] = "required"
         action["script"] = script
         action["timeout_seconds"] = int(float(inp.get("timeout_seconds") or 30))
-    look = {f: text(f) for f in LOOK_FIELDS if text(f)}
-    if look:
-        action["look"] = look
     return action, errors
 
 
@@ -176,7 +168,6 @@ def form_values(action: dict[str, Any]) -> dict[str, Any]:
     press = (action.get("press_params") or {}).get("level")
     if isinstance(press, (int, float)):
         values["press_level"] = int(press)
-    values.update(action.get("look") or {})
     return values
 
 
@@ -284,6 +275,9 @@ class ActionFlow(ConfigSubentryFlow):
         )
 
     def _finish(self, action: dict[str, Any]) -> SubentryFlowResult:
+        if self._current.get("look"):
+            # Made before the deck moved to Doofer Deck: kept, not shown.
+            action["look"] = self._current["look"]
         if self.source == "reconfigure":
             sub = self._get_reconfigure_subentry()
             return self.async_update_and_abort(

@@ -80,3 +80,11 @@ under `doofer:`; `doofer.reload` reads it again.
 - Entities are not tied to the subentry in HA's registries (they belong to
   the PC's device, which every action of that PC shares); the hub removes
   them itself, as it does for YAML.
+
+## 0.3.0: the deck moved out
+
+The deck went to its own project, [Doofer Deck](https://github.com/ivankaizer/doofer-deck),
+which lays keys out in its own panel. The form no longer asks for a key's
+colour, icon or page; a look saved before is kept on Reconfigure (and
+`look:` in YAML is still accepted), so nothing that used it breaks. `deck/`
+and its CI job left this repository.

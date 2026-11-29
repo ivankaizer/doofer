@@ -78,8 +78,7 @@ themselves with an *Online* sensor.
 
 Settings → Devices & services → Doofer → **Add action**: pick the PC, name
 the action and choose its type; the next step asks what that type needs
-(the keys, the link, the level, the script…) and, optionally, how the key
-looks on the Doofer deck. **Reconfigure** changes an action, the bin
+(the keys, the link, the level, the script…). **Reconfigure** changes an action, the bin
 deletes it. Changes apply at once.
 
 Or write actions in YAML, which also covers parameters chosen on each press
@@ -95,7 +94,6 @@ doofer:
           name: Sleep
           kind: power
           mode: sleep
-          look: {icon: moon, page: Night}   # only for a deck that draws its own keys
         volume_30:
           name: Volume 30
           kind: volume
@@ -202,11 +200,13 @@ end of the log), Open log, Detailed log, Check for updates, Quit. Updates
 come from this repository's `agent-latest` release and are checked against
 its `SHA256SUMS`.
 
-## The deck
+## On a Stream Deck
 
-`deck/` is a Stream Deck Neo on an Orange Pi Zero that shows the Doofer
-buttons from Home Assistant, asks twice before a power key and wakes an
-offline PC with Wake-on-LAN: [deck/README.md](deck/README.md).
+[Doofer Deck](https://github.com/ivankaizer/doofer-deck) puts Home
+Assistant on a Stream Deck run from a small board, laid out in Home
+Assistant's UI; Doofer's actions are among the keys it offers, by PC, with
+their approval shown on the key. (The deck that came with Doofer up to
+0.2.x moved there.)
 
 ## Development
 
@@ -215,7 +215,6 @@ go test -race ./...                                   # agent (in-process MQTT b
 GOOS=windows go vet ./... && GOOS=linux go vet ./...
 staticcheck ./...
 cd tests_ha && python -m pytest -q                    # the integration (pytest-homeassistant-custom-component)
-cd deck && python3 -m unittest -v                     # the deck
 ```
 
 The design is in [spec/](spec/): the [capability map](spec/capability-map.md)
@@ -225,5 +224,4 @@ Windows parts, hassfest and the HACS check for the integration) and, on
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The deck's icons are from
-[Lucide](https://lucide.dev) (ISC, `deck/LICENSE-lucide`).
+MIT, see [LICENSE](LICENSE).

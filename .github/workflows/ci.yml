@@ -128,20 +128,6 @@ jobs:
           category: integration
           ignore: brands
 
-  deck:
-    name: Doofer deck (Python)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # The same Debian packages the board runs it with.
-      - name: Install
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-yaml python3-requests python3-cairosvg fonts-dejavu-core
-      - name: Tests
-        working-directory: deck
-        run: python3 -m unittest -v
-      - name: install.sh and wifi.sh are valid sh
-        run: sh -n deck/install.sh && sh -n deck/wifi.sh
-
   release:
     name: Publish agent builds
     needs: [checks, agent-linux, agent-windows, home-assistant]
