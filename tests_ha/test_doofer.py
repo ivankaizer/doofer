@@ -259,7 +259,7 @@ async def test_removed_action_entities_go_away_on_reload(hass: HomeAssistant, mq
     await setup(hass, mqtt_mock)
     assert entity(hass, "button", f"{PC}_cpu_button")
     hub = hass.data[DOMAIN]["hub"]
-    await hub.async_apply_yaml([{"id": PC, "actions": {"sleep": ACTIONS["sleep"]}}])
+    await hub.async_apply({PC: {"sleep": ACTIONS["sleep"]}})
     await hass.async_block_till_done()
     assert entity(hass, "button", f"{PC}_cpu_button") is None
     assert entity(hass, "sensor", f"{PC}_cpu_sensor") is None

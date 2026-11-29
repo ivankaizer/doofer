@@ -3,7 +3,7 @@
 Your PCs as Home Assistant devices, with one rule that no one else can
 bend: **Home Assistant proposes, the PC decides.**
 
-Write an action in Home Assistant's YAML (sleep, volume, open a link, press
+Add an action in Home Assistant (sleep, volume, open a link, press
 keys, run a script, read the CPU temperature, take a screenshot). The PC
 shows it to you once, with everything it will do and a fingerprint, and runs
 it only after you approve that exact version there. Change one character in
@@ -67,7 +67,17 @@ Integration; install **Doofer** and restart Home Assistant. Settings →
 Devices & services → Add integration → Doofer. Linked PCs appear by
 themselves with an *Online* sensor.
 
-### 4. Actions, in YAML
+### 4. Actions
+
+Settings → Devices & services → Doofer → **Add action**: pick the PC, name
+the action and choose its type; the next step asks what that type needs
+(the keys, the link, the level, the script…) and, optionally, how the key
+looks on the Doofer deck. **Reconfigure** changes an action, the bin
+deletes it. Changes apply at once.
+
+Or write actions in YAML, which also covers parameters chosen on each press
+and arguments with placeholders. YAML's and the UI's actions sit side by
+side; for a key in both, YAML's wins.
 
 ```yaml
 doofer:
@@ -113,7 +123,7 @@ doofer:
           timeout_seconds: 600
 ```
 
-Reload it with Developer tools → YAML → Doofer (or `doofer.reload`). Each
+Reload YAML with Developer tools → YAML → Doofer (or `doofer.reload`). Each
 action becomes a button; its attributes say *waiting for approval on the
 PC* until you approve it, and Settings → Repairs lists what waits.
 
@@ -168,7 +178,7 @@ tree.
 | Rule | How |
 | --- | --- |
 | **HA proposes, the PC decides.** | The agent hashes each definition (`action.KeyedHash`: its key and every field that affects the run) and runs a press only if that hash was approved on the PC (`approvals-broker.json`, never on the broker). A press carries the hash HA was shown; a mismatch is refused. |
-| **Any edit needs a new approval.** | A changed definition has a new hash and is pending until approved; the old version stops running. Removing an action from YAML makes the PC forget its approval. |
+| **Any edit needs a new approval.** | A changed definition has a new hash and is pending until approved; the old version stops running. Removing an action (in the UI or from YAML) makes the PC forget its approval. |
 | **No queue, no late runs.** | Clean MQTT sessions; a press older than 15 s (or 15 s ahead) is refused; a repeated `run_id` runs once. |
 | **Outbound only.** | The agent never listens; a test fails if any agent package contains a listener, and another if the test broker ends up in the binary. |
 | **Not as administrator.** | Started elevated on Windows, the agent restarts itself with a normal-user token; on Linux it refuses root. |

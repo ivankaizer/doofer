@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Doofer",
-        "description": "Doofer finds the PCs linked to your MQTT broker by itself. Write their actions in YAML under `doofer:`; each action runs only after it is approved on the PC."
+        "description": "Doofer finds the PCs linked to your MQTT broker by itself. Add their actions here afterwards (Add action), or write them in YAML under `doofer:`. Each action runs only after it is approved on the PC."
       }
     },
     "abort": {
@@ -12,9 +12,205 @@
       "mqtt_required": "Set up the MQTT integration first: Doofer talks to the PCs through it."
     }
   },
+  "config_subentries": {
+    "action": {
+      "entry_type": "Action",
+      "initiate_flow": {
+        "user": "Add action",
+        "reconfigure": "Change action"
+      },
+      "step": {
+        "user": {
+          "title": "New action",
+          "description": "Which PC, what it is called and what it does. Then Doofer asks what it needs.",
+          "data": {
+            "computer": "PC",
+            "name": "Name",
+            "kind": "Type"
+          },
+          "data_description": {
+            "name": "Shown on the button, e.g. Shut down."
+          }
+        },
+        "reconfigure": {
+          "title": "Change action",
+          "description": "A changed action waits for approval on the PC again.",
+          "data": {
+            "name": "Name",
+            "kind": "Type"
+          }
+        },
+        "keys": {
+          "title": "Key press",
+          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "data": {
+            "keys": "Keys",
+            "color": "Colour on the deck",
+            "icon": "Icon on the deck",
+            "page": "Page on the deck"
+          },
+          "data_description": {
+            "keys": "Joined with +, e.g. alt+tab, ctrl+shift+s, f11, volume_up.",
+            "color": "Optional. Only for the Doofer deck.",
+            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
+            "page": "Optional. The key is also shown on this page."
+          }
+        },
+        "open": {
+          "title": "Open an app, file or URL",
+          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "data": {
+            "target": "App, file or URL",
+            "args": "Arguments",
+            "color": "Colour on the deck",
+            "icon": "Icon on the deck",
+            "page": "Page on the deck"
+          },
+          "data_description": {
+            "target": "A program's path, a file, or a link such as steam://open/bigpicture.",
+            "args": "Optional, one per line. Only for a program.",
+            "color": "Optional. Only for the Doofer deck.",
+            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
+            "page": "Optional. The key is also shown on this page."
+          }
+        },
+        "volume": {
+          "title": "Volume",
+          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "data": {
+            "mode": "What to do",
+            "level": "Level",
+            "color": "Colour on the deck",
+            "icon": "Icon on the deck",
+            "page": "Page on the deck"
+          },
+          "data_description": {
+            "level": "0 to 100. Leave it empty to choose the level on each press (doofer.run or a deck); then the button in HA can't be pressed on its own.",
+            "color": "Optional. Only for the Doofer deck.",
+            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
+            "page": "Optional. The key is also shown on this page."
+          }
+        },
+        "power": {
+          "title": "Power",
+          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "data": {
+            "mode": "What to do",
+            "color": "Colour on the deck",
+            "icon": "Icon on the deck",
+            "page": "Page on the deck"
+          },
+          "data_description": {
+            "color": "Optional. Only for the Doofer deck.",
+            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
+            "page": "Optional. The key is also shown on this page."
+          }
+        },
+        "info": {
+          "title": "Info",
+          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "data": {
+            "mode": "What to report",
+            "color": "Colour on the deck",
+            "icon": "Icon on the deck",
+            "page": "Page on the deck"
+          },
+          "data_description": {
+            "color": "Optional. Only for the Doofer deck.",
+            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
+            "page": "Optional. The key is also shown on this page."
+          }
+        },
+        "script": {
+          "title": "Script",
+          "description": "**{name}**: what it needs. The look is only for the Doofer deck.",
+          "data": {
+            "shell": "Shell",
+            "script": "Script",
+            "timeout_seconds": "Time limit (seconds)",
+            "color": "Colour on the deck",
+            "icon": "Icon on the deck",
+            "page": "Page on the deck"
+          },
+          "data_description": {
+            "script": "Runs as written. The PC shows it in full before you approve it.",
+            "color": "Optional. Only for the Doofer deck.",
+            "icon": "Optional. A Lucide icon name, e.g. gamepad-2.",
+            "page": "Optional. The key is also shown on this page."
+          }
+        }
+      },
+      "abort": {
+        "no_computers": "No PC is linked yet. Link one with `doofer-agent link`; it shows up here by itself.",
+        "not_loaded": "Doofer is not running. Check the MQTT integration and try again.",
+        "reconfigure_successful": "Saved. If the action changed, approve it on the PC again."
+      },
+      "error": {
+        "required": "Fill this in.",
+        "unknown_computer": "That PC is gone; pick another.",
+        "level_range": "The level is 0 to 100."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "keys": "Key press",
+        "open": "Open an app, file or URL",
+        "volume": "Volume",
+        "power": "Power (shut down, restart, sleep)",
+        "info": "Info (screenshot, CPU temperature, …)",
+        "script": "Script"
+      }
+    },
+    "volume_mode": {
+      "options": {
+        "set": "Set the level",
+        "toggle_mute": "Toggle mute"
+      }
+    },
+    "power_mode": {
+      "options": {
+        "shutdown": "Shut down",
+        "reboot": "Restart",
+        "sleep": "Sleep"
+      }
+    },
+    "info_mode": {
+      "options": {
+        "screenshot": "Screenshot (all monitors)",
+        "screenshot_main": "Screenshot (main monitor)",
+        "cpu_temp": "CPU temperature",
+        "system": "System summary",
+        "diagnostics": "Doofer diagnostics"
+      }
+    },
+    "shell": {
+      "options": {
+        "powershell": "Windows PowerShell",
+        "pwsh": "PowerShell 7 (pwsh)",
+        "bash": "bash",
+        "sh": "sh"
+      }
+    },
+    "color": {
+      "options": {
+        "red": "Red",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "green": "Green",
+        "teal": "Teal",
+        "blue": "Blue",
+        "purple": "Purple",
+        "pink": "Pink"
+      }
+    }
+  },
   "entity": {
     "binary_sensor": {
-      "online": {"name": "Online"}
+      "online": {
+        "name": "Online"
+      }
     }
   },
   "issues": {
@@ -24,7 +220,7 @@
     },
     "invalid": {
       "title": "Invalid actions for {computer}",
-      "description": "The PC refused these definitions: {actions}.\n\nFix them under `doofer:` in your YAML and reload Doofer."
+      "description": "The PC refused these definitions: {actions}.\n\nChange them in Doofer (Settings → Devices & services → Doofer) or in YAML under `doofer:`."
     }
   },
   "services": {
@@ -32,12 +228,27 @@
       "name": "Run",
       "description": "Press an action on a PC and return its result. Refused or failed runs are returned, not raised.",
       "fields": {
-        "computer": {"name": "Computer", "description": "The PC's id (16 hex characters, on its device page)."},
-        "action": {"name": "Action", "description": "The action's key in YAML."},
-        "params": {"name": "Values", "description": "Values for the action's parameters, by name."},
-        "wait": {"name": "Wait", "description": "How long to wait for the PC's answer."}
+        "computer": {
+          "name": "Computer",
+          "description": "The PC's id (16 hex characters, on its device page)."
+        },
+        "action": {
+          "name": "Action",
+          "description": "The action's key (on the button's attributes)."
+        },
+        "params": {
+          "name": "Values",
+          "description": "Values for the action's parameters, by name."
+        },
+        "wait": {
+          "name": "Wait",
+          "description": "How long to wait for the PC's answer."
+        }
       }
     },
-    "reload": {"name": "Reload", "description": "Read the doofer: YAML again and send the actions to the PCs."}
+    "reload": {
+      "name": "Reload",
+      "description": "Read the doofer: YAML again and send the actions to the PCs."
+    }
   }
 }

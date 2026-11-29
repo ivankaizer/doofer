@@ -25,7 +25,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     @callback
     def add(cid: str, key: str) -> None:
-        if is_info(hub.yaml_action(cid, key) or {}):
+        if is_info(hub.action_config(cid, key) or {}):
             async_add_entities([InfoSensor(hub, cid, key)])
 
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_NEW_ACTION, add))
@@ -44,7 +44,7 @@ class InfoSensor(DooferActionEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
-        return bool(self.yaml) and self._last().get("status") == "ok"
+        return bool(self.config) and self._last().get("status") == "ok"
 
     @property
     def native_value(self) -> str | None:

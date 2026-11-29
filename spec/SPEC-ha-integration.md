@@ -1,10 +1,13 @@
-# Spec: ha-integration — V1
+# Spec: ha-integration — V2
 
 Status: approved 29 Nov 2026 (decided by the agent under the owner's standing instruction to decide)
 
 Module `ha-integration` of [the capability map](capability-map.md). Speaks the
 protocol of [`mqtt-link`](SPEC-mqtt-link.md) and
 [`agent-actions`](SPEC-agent-actions.md); the agent knows nothing about it.
+
+V2: actions are also made in the UI, one config subentry each, beside YAML
+([`ha-actions-ui`](SPEC-ha-actions-ui.md)).
 
 ## Objective
 

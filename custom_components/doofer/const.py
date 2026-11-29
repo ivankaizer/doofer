@@ -10,6 +10,9 @@ CONF_COMPUTERS = "computers"
 CONF_ACTIONS = "actions"
 CONF_PRESS_PARAMS = "press_params"
 
+# The config subentry type of an action made in the UI.
+SUBENTRY_ACTION = "action"
+
 SERVICE_RUN = "run"
 SERVICE_RELOAD = "reload"
 
@@ -28,3 +31,10 @@ SIGNAL_NEW_ACTION = "doofer_new_action"
 # Kinds and modes, as the agent knows them (internal/action).
 KINDS = ("open", "volume", "power", "info", "script", "keys")
 SCREENSHOT_MODES = ("screenshot", "screenshot_main")
+VOLUME_MODES = ("set", "toggle_mute")
+POWER_MODES = ("shutdown", "reboot", "sleep")
+INFO_MODES = ("screenshot", "screenshot_main", "cpu_temp", "system", "diagnostics")
+SHELLS = ("powershell", "pwsh", "bash", "sh")
+
+# Colours of a key on the Doofer deck.
+COLORS = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink")
