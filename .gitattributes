@@ -1,0 +1,2 @@
+# The deck runs on Linux: its files keep LF in a Windows checkout too.
+deck/** text eol=lf

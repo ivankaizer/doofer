@@ -1,0 +1,30 @@
+"""Constants of the Doofer integration."""
+
+from __future__ import annotations
+
+DOMAIN = "doofer"
+PREFIX = "doofer"
+PROTOCOL = 1
+
+CONF_COMPUTERS = "computers"
+CONF_ACTIONS = "actions"
+CONF_PRESS_PARAMS = "press_params"
+
+SERVICE_RUN = "run"
+SERVICE_RELOAD = "reload"
+
+STATE_APPROVED = "approved"
+STATE_PENDING = "pending"
+STATE_INVALID = "invalid"
+
+# How long a button press waits for the PC's answer.
+PRESS_WAIT = 10.0
+MAX_WAIT = 60.0
+
+SIGNAL_COMPUTER = "doofer_computer_{}"  # .format(computer id): something changed
+SIGNAL_NEW_COMPUTER = "doofer_new_computer"
+SIGNAL_NEW_ACTION = "doofer_new_action"
+
+# Kinds and modes, as the agent knows them (internal/action).
+KINDS = ("open", "volume", "power", "info", "script", "keys")
+SCREENSHOT_MODES = ("screenshot", "screenshot_main")

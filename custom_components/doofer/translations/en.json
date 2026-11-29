@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Doofer",
+        "description": "Doofer finds the PCs linked to your MQTT broker by itself. Write their actions in YAML under `doofer:`; each action runs only after it is approved on the PC."
+      }
+    },
+    "abort": {
+      "already_configured": "Doofer is already set up.",
+      "single_instance_allowed": "Doofer is already set up.",
+      "mqtt_required": "Set up the MQTT integration first: Doofer talks to the PCs through it."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {"name": "Online"}
+    }
+  },
+  "issues": {
+    "pending": {
+      "title": "Actions wait for approval on {computer}",
+      "description": "These actions run only after they are approved on the PC: {actions}.\n\nOn {computer}, right-click the Doofer icon in the notification area and choose **Approve actions** (or run `doofer-agent approve`). Each dialog shows a fingerprint; it is also on the button's attributes here."
+    },
+    "invalid": {
+      "title": "Invalid actions for {computer}",
+      "description": "The PC refused these definitions: {actions}.\n\nFix them under `doofer:` in your YAML and reload Doofer."
+    }
+  },
+  "services": {
+    "run": {
+      "name": "Run",
+      "description": "Press an action on a PC and return its result. Refused or failed runs are returned, not raised.",
+      "fields": {
+        "computer": {"name": "Computer", "description": "The PC's id (16 hex characters, on its device page)."},
+        "action": {"name": "Action", "description": "The action's key in YAML."},
+        "params": {"name": "Values", "description": "Values for the action's parameters, by name."},
+        "wait": {"name": "Wait", "description": "How long to wait for the PC's answer."}
+      }
+    },
+    "reload": {"name": "Reload", "description": "Read the doofer: YAML again and send the actions to the PCs."}
+  }
+}

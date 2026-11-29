@@ -1,0 +1,191 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded pull request runs are cancelled; on main and tags a release is
+  # never cut off halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  STATICCHECK_VERSION: v0.8.2
+  GOVULNCHECK_VERSION: v1.9.0
+  # The agent binary's name.
+  BIN: doofer-agent
+
+jobs:
+  checks:
+    name: Format, vet, staticcheck, govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Run gofmt -w on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: Install tools
+        run: |
+          go install "honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}"
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+
+      # The agent ships for Windows and Linux.
+      - name: go vet (linux, windows)
+        run: for os in linux windows; do echo "== $os"; GOOS=$os go vet ./...; done
+      - name: staticcheck (linux, windows)
+        run: for os in linux windows; do echo "== $os"; GOOS=$os staticcheck ./...; done
+      - name: govulncheck (linux, windows)
+        run: for os in linux windows; do echo "== $os"; GOOS=$os govulncheck ./...; done
+
+  agent-linux:
+    name: Agent for Linux (race detector; scripts and plans run for real)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: go test -race
+        run: go test -race -count=1 ./...
+      - name: Build (amd64, arm64, armv7)
+        run: |
+          v="${GITHUB_REF_NAME//\//-}"; [ "$GITHUB_REF_TYPE" = tag ] || v="$v-${GITHUB_SHA::7}"
+          update="https://github.com/${GITHUB_REPOSITORY}/releases/download/agent-latest"
+          ldflags="-s -w -X main.version=$v -X main.updateURL=$update"
+          mkdir -p dist
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "$ldflags" -o "dist/$BIN-linux-amd64" ./cmd/agent
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "$ldflags" -o "dist/$BIN-linux-arm64" ./cmd/agent
+          GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags "$ldflags" -o "dist/$BIN-linux-armv7" ./cmd/agent
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-linux
+          path: dist/
+          retention-days: 30
+
+  agent-windows:
+    name: Agent for Windows (tests run on Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Agent tests on Windows
+        run: go test -count=1 ./internal/action/ ./internal/agent/...
+      # Verbose on its own, so the log shows whether a real screenshot was
+      # taken (and its size) or the test was skipped for lack of a desktop.
+      - name: Screenshot on Windows (real GDI capture)
+        run: go test -count=1 -v -run 'TestScreenshotOnWindows' ./internal/agent/
+      - name: Build (amd64, arm64; no console window)
+        run: |
+          v="${GITHUB_REF_NAME//\//-}"; [ "$GITHUB_REF_TYPE" = tag ] || v="$v-${GITHUB_SHA::7}"
+          update="https://github.com/${GITHUB_REPOSITORY}/releases/download/agent-latest"
+          ldflags="-H=windowsgui -s -w -X main.version=$v -X main.updateURL=$update"
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$ldflags" -o "dist/$BIN.exe" ./cmd/agent
+          GOOS=windows GOARCH=arm64 go build -trimpath -ldflags "$ldflags" -o "dist/$BIN-arm64.exe" ./cmd/agent
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-windows
+          path: dist/
+          retention-days: 30
+
+  home-assistant:
+    name: Home Assistant integration (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install
+        run: pip install pytest-homeassistant-custom-component
+      - name: Tests
+        working-directory: tests_ha
+        run: python -m pytest -q
+      - name: hassfest
+        uses: home-assistant/actions/hassfest@master
+      - name: HACS
+        uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands
+
+  deck:
+    name: Doofer deck (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The same Debian packages the board runs it with.
+      - name: Install
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-pil python3-yaml python3-requests python3-cairosvg fonts-dejavu-core
+      - name: Tests
+        working-directory: deck
+        run: python3 -m unittest -v
+      - name: install.sh and wifi.sh are valid sh
+        run: sh -n deck/install.sh && sh -n deck/wifi.sh
+
+  release:
+    name: Publish agent builds
+    needs: [checks, agent-linux, agent-windows, home-assistant]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: agent-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes \
+              --title "$GITHUB_REF_NAME"
+            exit 0
+          fi
+          # main: one rolling pre-release, moved to each green commit. The
+          # agents check it for updates.
+          tag=agent-latest
+          notes="Agents built from main at ${GITHUB_SHA::7}.
+
+          - Windows: $BIN.exe (arm64: $BIN-arm64.exe)
+          - Linux: $BIN-linux-amd64, -arm64, -armv7
+
+          SHA256SUMS lists the checksums."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            # Drop assets this build no longer makes.
+            for old in $(gh release view "$tag" --json assets -q '.assets[].name'); do
+              [ -e "dist/$old" ] || gh release delete-asset "$tag" "$old" --yes
+            done
+            gh release upload "$tag" dist/* --clobber
+            gh release edit "$tag" --notes "$notes"
+          else
+            gh release create "$tag" dist/* --target "$GITHUB_SHA" --prerelease \
+              --title "Agent (latest main build)" --notes "$notes"
+          fi

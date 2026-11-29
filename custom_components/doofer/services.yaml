@@ -1,0 +1,25 @@
+run:
+  fields:
+    computer:
+      required: true
+      example: 3f9c0a7d1e2b4c58
+      selector:
+        text:
+    action:
+      required: true
+      example: volume
+      selector:
+        text:
+    params:
+      example: '{"level": 30}'
+      selector:
+        object:
+    wait:
+      default: 10
+      selector:
+        number:
+          min: 0.5
+          max: 60
+          step: 0.5
+          unit_of_measurement: s
+reload:

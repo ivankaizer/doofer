@@ -1,0 +1,6 @@
+/click-server
+/click-agent.exe
+*.exe
+.env
+/dist/
+__pycache__/
