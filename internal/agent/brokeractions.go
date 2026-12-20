@@ -107,7 +107,7 @@ func newBrokerActions(ctx context.Context, l *link.Link, dataDir string, exec *E
 	if b.log == nil {
 		b.log = slog.New(slog.DiscardHandler)
 	}
-	l.Info.Features = append(l.Info.Features, "actions")
+	l.Info.Features = append(l.Info.Features, "actions", "windows")
 	l.Handle("actions/+/definition", b.onDefinition)
 	l.Handle("run", b.onPress)
 	return b
@@ -118,6 +118,9 @@ func newBrokerActions(ctx context.Context, l *link.Link, dataDir string, exec *E
 // seconds, and waits for runs in flight before it returns.
 func (b *brokerActions) run(ctx context.Context) {
 	defer b.runs.Wait()
+	watched := make(chan struct{})
+	go func() { defer close(watched); b.watchWindows(ctx) }()
+	defer func() { <-watched }()
 	last := approvalsStamp(b.dataDir)
 	for {
 		select {

@@ -16,6 +16,9 @@ type approvalsFile struct {
 // checkValues validates the values of a run against the approved schema and
 // returns them in canonical form.
 func checkValues(def action.Definition, given map[string]string) (map[string]string, error) {
+	if def.Kind == action.KindWindows {
+		return action.ValidateWindowValues(given)
+	}
 	values, err := action.ValidateValues(def.Params, given)
 	if err != nil {
 		return nil, err

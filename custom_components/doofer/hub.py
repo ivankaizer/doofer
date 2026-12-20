@@ -11,7 +11,9 @@ versions approved on the PC, so nothing here decides what may run.
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 from dataclasses import dataclass, field
+import hashlib
 import json
 import logging
 import re
@@ -26,11 +28,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
     CONF_PRESS_PARAMS,
+    MAX_ICONS,
+    MAX_WINDOWS,
     PREFIX,
     PROTOCOL,
     SIGNAL_COMPUTER,
     SIGNAL_ADD_ENTITY,
     SIGNAL_NEW_COMPUTER,
+    SIGNAL_WINDOWS,
     STATE_APPROVED,
 )
 from .kinds import ACTION_PLATFORMS, wants
@@ -39,6 +44,39 @@ _LOGGER = logging.getLogger(__name__)
 
 ID_RE = re.compile(r"^[0-9a-f]{16}$")
 KEY_RE = re.compile(r"^[a-z0-9_]{1,64}$")
+WINDOW_ID_RE = re.compile(r"^[1-9][0-9]{0,19}$")
+ICON_RE = re.compile(r"^[0-9a-f]{16}$")
+MAX_ICON_BYTES = 512 * 1024
+
+
+def icon_id(png: bytes) -> str:
+    """The id an icon is published under: the start of its SHA-256."""
+    return hashlib.sha256(png).hexdigest()[:16]
+
+
+def parse_windows(payload: str) -> list[dict[str, str]] | None:
+    """The Alt-Tab list as the agent published it, checked; None if unreadable."""
+    try:
+        data = json.loads(payload)
+    except ValueError:
+        return None
+    items = data.get("windows") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return None
+    out = []
+    for w in items[:MAX_WINDOWS]:
+        if not isinstance(w, dict) or not WINDOW_ID_RE.match(str(w.get("id", ""))):
+            continue
+        icon = str(w.get("icon") or "")
+        out.append(
+            {
+                "id": str(w["id"]),
+                "title": str(w.get("title") or "")[:256],
+                "app": str(w.get("app") or "")[:64],
+                "icon": icon if ICON_RE.match(icon) else "",
+            }
+        )
+    return out
 
 # Fields of a definition the agent knows; anything else (look, press_params) stays here.
 DEFINITION_FIELDS = (
@@ -91,6 +129,10 @@ class Computer:
     online: bool = False
     actions: dict[str, ActionState] = field(default_factory=dict)
     on_broker: set[str] = field(default_factory=set)  # keys with a retained definition
+    # The Alt-Tab list while a windows action is approved (None: none
+    # published), and the icons it refers to by id.
+    windows: list[dict[str, str]] | None = None
+    icons: OrderedDict[str, bytes] = field(default_factory=OrderedDict)
 
     @property
     def name(self) -> str:
@@ -136,6 +178,8 @@ class Hub:
             (f"{PREFIX}/+/actions/+/definition", self._on_definition, "utf-8"),
             (f"{PREFIX}/+/runs/+", self._on_run, "utf-8"),
             (f"{PREFIX}/+/runs/+/image", self._on_image, None),
+            (f"{PREFIX}/+/windows", self._on_windows, "utf-8"),
+            (f"{PREFIX}/+/icons/+", self._on_icon, None),
         )
         for topic, handler, encoding in subs:
             self._unsubscribe.append(await mqtt.async_subscribe(self.hass, topic, handler, qos=1, encoding=encoding))
@@ -290,6 +334,38 @@ class Hub:
         c.on_broker.add(key)
         if key not in self.configured.get(cid, {}):
             self.hass.async_create_task(self._clear_definition(cid, key))
+
+    @callback
+    def _on_windows(self, msg) -> None:
+        parts = self._parts(msg.topic)
+        if parts is None or len(parts) != 3:
+            return
+        c = self.computer(parts[1])
+        windows = parse_windows(msg.payload) if msg.payload else None
+        if msg.payload and windows is None:
+            _LOGGER.warning("Unreadable window list from %s", c.id)
+            return
+        if windows != c.windows:
+            c.windows = windows
+            async_dispatcher_send(self.hass, SIGNAL_WINDOWS.format(c.id))
+
+    @callback
+    def _on_icon(self, msg) -> None:
+        parts = self._parts(msg.topic)
+        if parts is None or len(parts) != 4 or not ICON_RE.match(parts[3]):
+            return
+        c = self.computer(parts[1])
+        icon, png = parts[3], bytes(msg.payload)
+        if not png:
+            c.icons.pop(icon, None)
+            return
+        if len(png) > MAX_ICON_BYTES or icon_id(png) != icon:
+            return
+        c.icons[icon] = png
+        c.icons.move_to_end(icon)
+        while len(c.icons) > MAX_ICONS:
+            c.icons.popitem(last=False)
+        async_dispatcher_send(self.hass, SIGNAL_WINDOWS.format(c.id))
 
     @callback
     def _on_image(self, msg) -> None:

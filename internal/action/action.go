@@ -29,6 +29,9 @@ const (
 	KindInfo   = "info"   // report CPU temperature or a system summary
 	KindScript = "script" // run a bash, sh or PowerShell script
 	KindKeys   = "keys"   // press a key combination
+	// KindWindows lists the windows of the Alt-Tab list for the controller
+	// and brings the one a press names to the front.
+	KindWindows = "windows"
 )
 
 // Kinds lists every kind with a label.
@@ -39,6 +42,7 @@ var Kinds = []struct{ Kind, Label string }{
 	{KindScript, "Script (bash, sh, PowerShell)"},
 	{KindKeys, "Key press"},
 	{KindPower, "Power (shut down, reboot, sleep)"},
+	{KindWindows, "Window switcher (the Alt-Tab list)"},
 }
 
 // Modes per kind.
@@ -305,6 +309,16 @@ func (d Definition) Validate() error {
 		if norm != d.Keys {
 			return fmt.Errorf("keys must be written as %q", norm)
 		}
+	case KindWindows:
+		if err := empty(map[string]string{"mode": d.Mode, "target": d.Target, "shell": d.Shell, "script": d.Script, "keys": d.Keys, "level": d.Level}); err != nil {
+			return err
+		}
+		if err := noArgs(); err != nil {
+			return err
+		}
+		if err := noParams(); err != nil {
+			return err
+		}
 	default:
 		return fmt.Errorf("unknown kind %q", d.Kind)
 	}
@@ -474,6 +488,35 @@ func ValidateValues(params []Param, values map[string]string) (map[string]string
 		}
 	}
 	return out, nil
+}
+
+// WindowParam is the one value a press of a windows action carries: the
+// window to bring to the front, by the id the agent listed it under.
+const WindowParam = "window"
+
+// MaxWindows is how many windows of the Alt-Tab list the agent shows the
+// controller: the first ones, in Alt-Tab order.
+const MaxWindows = 8
+
+var windowIDRE = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
+
+// ValidateWindowValues checks the values of a press of a windows action:
+// exactly one, the id of a window ("window": decimal digits). Whether that
+// window is in the Alt-Tab list right now is the agent's to check.
+func ValidateWindowValues(values map[string]string) (map[string]string, error) {
+	for name := range values {
+		if name != WindowParam {
+			return nil, fmt.Errorf("unknown parameter %q", name)
+		}
+	}
+	v, ok := values[WindowParam]
+	if !ok {
+		return nil, fmt.Errorf("%s: a value is required", WindowParam)
+	}
+	if !windowIDRE.MatchString(v) {
+		return nil, fmt.Errorf("%s: %q is not a window id", WindowParam, v)
+	}
+	return map[string]string{WindowParam: v}, nil
 }
 
 // ExpandArgs replaces whole-argument placeholders with validated values. Each

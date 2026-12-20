@@ -281,3 +281,88 @@ async def test_attributes_for_a_deck(hass: HomeAssistant, mqtt_mock) -> None:
     assert v["needs_values"] is True and v["params"][0]["name"] == "level" and v["look"]["position"] == 1
     o = hass.states.get(entity(hass, "binary_sensor", f"{PC}_online")).attributes
     assert o["doofer_computer"] == PC and o["computer_name"] == "Gaming PC"
+
+
+SWITCHER = {**ACTIONS, "windows": {"name": "Windows", "kind": "windows"}}
+PNG = b"\x89PNG\r\n\x1a\nicon"
+
+
+def icon_id(png: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha256(png).hexdigest()[:16]
+
+
+async def test_window_switcher_sensor(hass: HomeAssistant, mqtt_mock, hass_client) -> None:
+    await setup(hass, mqtt_mock, SWITCHER)
+    assert json.loads(published(mqtt_mock, "actions/windows/definition")[-1]) == {
+        "name": "Windows", "kind": "windows", "timeout_seconds": 30}
+    pc_online(hass)
+    state(hass, "windows", "approved")
+    await hass.async_block_till_done()
+    sid = entity(hass, "sensor", f"{PC}_windows_sensor")
+    st = hass.states.get(sid)
+    assert st.state == "unknown" and st.attributes["windows"] == []  # nothing listed yet
+
+    icon = icon_id(PNG)
+    async_fire_mqtt_message(hass, topic(f"icons/{icon}"), PNG, retain=True)
+    async_fire_mqtt_message(hass, topic("icons/0123456789abcdef"), b"not the icon it says it is", retain=True)
+    fire(hass, "windows", {"windows": [
+        {"id": "1001", "title": "notes.txt - Editor", "app": "notepad", "icon": icon},
+        {"id": "2002", "title": "News", "app": "brave", "icon": "0123456789abcdef"},
+        {"id": "0x5", "title": "not a window id"},
+    ]})
+    await hass.async_block_till_done()
+    st = hass.states.get(sid)
+    assert st.state == "2"
+    a = st.attributes
+    assert a["doofer_windows"] is True and a["doofer_computer"] == PC and a["key"] == "windows" and a["state"] == "approved"
+    assert a["windows"] == [
+        {"id": "1001", "title": "notes.txt - Editor", "app": "notepad", "icon": f"/api/doofer/icons/{PC}/{icon}"},
+        {"id": "2002", "title": "News", "app": "brave", "icon": None},
+    ]
+
+    client = await hass_client()
+    r = await client.get(f"/api/doofer/icons/{PC}/{icon}")
+    assert r.status == 200 and r.content_type == "image/png" and await r.read() == PNG
+    assert (await client.get(f"/api/doofer/icons/{PC}/0123456789abcdef")).status == 404
+    assert (await client.get(f"/api/doofer/icons/{PC}/nothex")).status == 404
+
+    # The button can't be pressed alone: it says how.
+    b = hass.states.get(entity(hass, "button", f"{PC}_windows_button")).attributes
+    assert b["needs_values"] is True and b["kind"] == "windows"
+    with pytest.raises(HomeAssistantError, match="doofer.run"):
+        await hass.services.async_call("button", "press", {"entity_id": entity(hass, "button", f"{PC}_windows_button")}, blocking=True)
+
+    # Waiting for approval again (an edit): no windows, and it says why.
+    state(hass, "windows", "pending")
+    await hass.async_block_till_done()
+    st = hass.states.get(sid)
+    assert st.state == "unknown" and st.attributes["windows"] == [] and st.attributes["state"] == "pending"
+
+    # A cleared list (the agent stopped listing): no windows.
+    state(hass, "windows", "approved")
+    fire(hass, "windows", "")
+    await hass.async_block_till_done()
+    assert hass.states.get(sid).state == "unknown"
+
+
+async def test_window_icons_need_authentication(hass: HomeAssistant, mqtt_mock, hass_client_no_auth) -> None:
+    await setup(hass, mqtt_mock, SWITCHER)
+    async_fire_mqtt_message(hass, topic(f"icons/{icon_id(PNG)}"), PNG, retain=True)
+    await hass.async_block_till_done()
+    client = await hass_client_no_auth()
+    assert (await client.get(f"/api/doofer/icons/{PC}/{icon_id(PNG)}")).status == 401
+
+
+async def test_window_press_through_run(hass: HomeAssistant, mqtt_mock) -> None:
+    await setup(hass, mqtt_mock, SWITCHER)
+    pc_online(hass)
+    state(hass, "windows", "approved")
+    await hass.async_block_till_done()
+    task = hass.async_create_task(hass.services.async_call(
+        DOMAIN, "run", {"computer": PC, "action": "windows", "params": {"window": "1001"}}, blocking=True, return_response=True))
+    press = await answer_presses(hass, mqtt_mock, {"status": "ok", "output": "In front: notes.txt - Editor"})
+    resp = await task
+    assert press["key"] == "windows" and press["params"] == {"window": "1001"}
+    assert resp["status"] == "ok" and resp["output"] == "In front: notes.txt - Editor"

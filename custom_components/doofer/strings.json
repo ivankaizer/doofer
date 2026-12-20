@@ -124,7 +124,8 @@
         "volume": "Volume",
         "power": "Power (shut down, restart, sleep)",
         "info": "Info (screenshot, CPU temperature, …)",
-        "script": "Script"
+        "script": "Script",
+        "windows": "Window switcher (the Alt-Tab list, for a deck)"
       }
     },
     "volume_mode": {

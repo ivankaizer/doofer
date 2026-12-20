@@ -79,6 +79,9 @@ func (e *Executor) Plan(def action.Definition, values map[string]string) (plan, 
 			return e.Diag.Report(time.Now(), platformDiagnostics()), nil
 		}}, nil
 	}
+	if def.Kind == action.KindWindows {
+		return windowsPlan(values), nil
+	}
 	return e.platformPlan(def, values)
 }
 

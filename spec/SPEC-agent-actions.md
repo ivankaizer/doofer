@@ -37,6 +37,8 @@ Every JSON payload is UTF-8. Unknown fields are ignored.
 | `run` | no | controller | a press, below |
 | `runs/<run_id>` | no | agent | the run: `running`, then `ok` or `failed` |
 | `runs/<run_id>/image` | no | agent | the run's JPEG, raw bytes, sent before the final `ok` |
+| `windows` | yes | agent | the Alt-Tab list while a `windows` action is approved ([window-switcher](SPEC-window-switcher.md)) |
+| `icons/<icon>` | yes | agent | an icon of that list, PNG |
 
 **Definition** — the fields of today's `action.Definition` except
 `action_id` and `version` (the key and the hash take their place):

@@ -58,6 +58,8 @@ func Describe(d Definition) string {
 		writeArgs(&b, d.Args)
 	case KindKeys:
 		fmt.Fprintf(&b, "Presses: %s\n", d.Keys)
+	case KindWindows:
+		fmt.Fprintf(&b, "Shows the controller (Home Assistant) the WINDOW TITLES, app names and icons of the first %d windows of the Alt-Tab list, while this action is approved, and brings the window chosen from that list to the front\n", MaxWindows)
 	default:
 		fmt.Fprintf(&b, "Unknown kind %q\n", d.Kind)
 	}

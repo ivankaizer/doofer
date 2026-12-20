@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_PRESS_PARAMS, PRESS_WAIT, SIGNAL_ADD_ENTITY
+from .const import CONF_PRESS_PARAMS, KIND_WINDOWS, PRESS_WAIT, SIGNAL_ADD_ENTITY
 from .entity import DooferActionEntity
 from .hub import Hub
 
@@ -48,9 +48,12 @@ class ActionButton(DooferActionEntity, ButtonEntity):
             "info": "mdi:information-outline",
             "script": "mdi:script-text-outline",
             "keys": "mdi:keyboard-outline",
+            "windows": "mdi:dock-window",
         }.get(self.config.get("kind", ""))
 
     def _needs_values(self) -> bool:
+        if self.config.get("kind") == KIND_WINDOWS:  # which window: chosen at each press
+            return True
         return bool(self.config.get("params")) and not self.config.get(CONF_PRESS_PARAMS)
 
     @property
@@ -95,6 +98,8 @@ class ActionButton(DooferActionEntity, ButtonEntity):
         return attrs
 
     async def async_press(self) -> None:
+        if self.config.get("kind") == KIND_WINDOWS:
+            raise HomeAssistantError(f"{self.name} brings a window to the front: press it with doofer.run and a window from its sensor.")
         if self._needs_values():
             raise HomeAssistantError(f"{self.name} needs a value: use its slider or doofer.run, or set a level for the button (Reconfigure; press_params in YAML).")
         run = await self.hub.async_run(self.cid, self.key, self.config.get(CONF_PRESS_PARAMS), PRESS_WAIT)

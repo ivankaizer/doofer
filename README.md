@@ -117,6 +117,9 @@ doofer:
           name: Fullscreen
           kind: keys
           keys: f11
+        windows:
+          name: Windows
+          kind: windows             # the Alt-Tab list, for a deck
         backup:
           name: Backup photos
           kind: script
@@ -149,6 +152,7 @@ attributes in HA show the same). Approvals stay on the PC.
 | `script` | `bash`, `sh`, `powershell` or `pwsh`; `script` plus `args` | `powershell.exe -File`, `pwsh`, Git Bash | `sh`, `bash`, `pwsh` |
 | `keys` | A combination like `alt+tab`, `ctrl+shift+esc`, `playpause` | `keybd_event` | `wtype` or `xdotool` |
 | `power` | `sleep`, `reboot`, `shutdown`; reports success before acting | `shutdown.exe`, `SetSuspendState` | `systemctl` |
+| `windows` | The first 8 windows of the Alt-Tab list (titles, apps, icons) while approved; a press (`params: {window: <id>}`) brings a listed one to the front, also past Windows' foreground lock | `EnumWindows`, `SetForegroundWindow` with fallbacks | not supported |
 
 Parameters are typed (`int` with `min`/`max`, `enum` with `options`, `url`),
 checked against the approved schema on the PC, and only ever substituted as
@@ -177,7 +181,8 @@ tree.
 - **Sliders** (`number`) set a value an action asks for on each press,
   such as a volume level: moving one presses the action with it.
 - **Sensors** show the last answer of Info actions; **images** the last
-  screenshot.
+  screenshot. A window switcher's sensor lists its windows, with icons
+  served at `/api/doofer/icons/…` (HA login required).
 - **Scenarios**: write an HA script that presses buttons in turn.
 
 ## Rules the code enforces
@@ -205,7 +210,8 @@ its `SHA256SUMS`.
 [Doofer Deck](https://github.com/ivankaizer/doofer-deck) puts Home
 Assistant on a Stream Deck run from a small board, laid out in Home
 Assistant's UI; Doofer's actions are among the keys it offers, by PC, with
-their approval shown on the key. (The deck that came with Doofer up to
+their approval shown on the key. A row of *Window* keys shows a PC's
+Alt-Tab list with icons, and brings a window to the front reliably. (The deck that came with Doofer up to
 0.2.x moved there.)
 
 ## Development

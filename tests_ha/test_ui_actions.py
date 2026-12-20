@@ -299,3 +299,19 @@ async def test_a_look_from_before_is_kept_on_reconfigure(hass: HomeAssistant, mq
     await hass.config_entries.subentries.async_configure(result["flow_id"], {"keys": "alt+z"})
     await hass.async_block_till_done()
     assert entry.subentries[sub.subentry_id].data["action"]["look"] == {"color": "red", "icon": "gamepad-2"}
+
+
+
+async def test_a_window_switcher_needs_nothing_more(hass: HomeAssistant, mqtt_mock) -> None:
+    entry = await ui_setup(hass)
+    pc_online(hass)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, "action"), context={"source": SOURCE_USER})
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {"computer": PC, "name": "Windows", "kind": "windows"})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY  # no second step
+    assert json.loads(published(mqtt_mock, "actions/windows/definition")[-1]) == {
+        "name": "Windows", "kind": "windows", "timeout_seconds": 30,
+    }
+    assert entity(hass, "button", f"{PC}_windows_button")
+    assert entity(hass, "sensor", f"{PC}_windows_sensor")

@@ -6,6 +6,7 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "http",
     "mqtt"
   ],
   "documentation": "https://github.com/ivankaizer/doofer",
@@ -14,5 +15,5 @@
   "issue_tracker": "https://github.com/ivankaizer/doofer/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

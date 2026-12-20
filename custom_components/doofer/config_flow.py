@@ -34,6 +34,7 @@ from .const import (
     CONF_ACTIONS,
     DOMAIN,
     INFO_MODES,
+    KIND_WINDOWS,
     KINDS,
     POWER_MODES,
     SHELLS,
@@ -258,6 +259,8 @@ class ActionFlow(ConfigSubentryFlow):
 
     async def _details(self, user_input: dict[str, Any] | None) -> SubentryFlowResult:
         kind = self._kind
+        if kind == KIND_WINDOWS:  # nothing more to ask
+            return self._finish({"name": self._name, "kind": kind})
         errors: dict[str, str] = {}
         if user_input is not None:
             action, errors = build_action(self._name, kind, user_input)

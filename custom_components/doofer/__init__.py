@@ -41,6 +41,7 @@ from .const import (
     STATE_PENDING,
 )
 from .hub import ID_RE, KEY_RE, Hub
+from .views import IconView
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -139,6 +140,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN]["hub"] = hub
     entry.runtime_data = hub
     await hub.async_start()
+    if not hass.data[DOMAIN].get("views"):  # views stay registered until HA stops
+        hass.http.register_view(IconView(hass))
+        hass.data[DOMAIN]["views"] = True
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await hub.async_apply(configured_actions(hass, entry))
     # Adding, changing or deleting an action in the UI updates the entry.

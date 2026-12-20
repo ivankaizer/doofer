@@ -364,7 +364,7 @@ func TestBrokerInfoAnnouncesActions(t *testing.T) {
 	}
 	var info link.Info
 	json.Unmarshal([]byte(m.Payload), &info)
-	if len(info.Features) != 1 || info.Features[0] != "actions" {
+	if strings.Join(info.Features, ",") != "actions,windows" {
 		t.Fatalf("features %v", info.Features)
 	}
 }

@@ -72,6 +72,7 @@ func TestValidateAcceptsEachKind(t *testing.T) {
 		{Name: "Main screen", Kind: KindInfo, Mode: InfoScreenshotMain, TimeoutSeconds: 10},
 		{Name: "Switch", Kind: KindKeys, Keys: "alt+tab", TimeoutSeconds: 5},
 		{Name: "One-liner", Kind: KindScript, Shell: "powershell", Script: "Get-Date", TimeoutSeconds: 5},
+		{Name: "Windows", Kind: KindWindows, TimeoutSeconds: 5},
 	} {
 		if err := d.Validate(); err != nil {
 			t.Errorf("%s: %v", d.Name, err)
@@ -135,6 +136,10 @@ func TestValidateRejects(t *testing.T) {
 		"keys not normalized":  {Name: "k", Kind: KindKeys, Keys: "Tab+Alt", TimeoutSeconds: 5},
 		"keys unknown":         {Name: "k", Kind: KindKeys, Keys: "hyper", TimeoutSeconds: 5},
 		"keys with args":       {Name: "k", Kind: KindKeys, Keys: "f10", Args: []string{"x"}, TimeoutSeconds: 5},
+		"windows with mode":    {Name: "w", Kind: KindWindows, Mode: "focus", TimeoutSeconds: 5},
+		"windows with target":  {Name: "w", Kind: KindWindows, Target: "notepad", TimeoutSeconds: 5},
+		"windows with args":    {Name: "w", Kind: KindWindows, Args: []string{"x"}, TimeoutSeconds: 5},
+		"windows with params":  {Name: "w", Kind: KindWindows, Params: []Param{{Name: "window", Type: ParamInt, Max: 9}}, TimeoutSeconds: 5},
 	}
 	for name, d := range vol {
 		if err := d.Validate(); err == nil {
@@ -166,6 +171,35 @@ func TestValidateValues(t *testing.T) {
 		if _, err := ValidateValues(params, values); err == nil {
 			t.Errorf("%s: accepted %v", name, values)
 		}
+	}
+}
+
+func TestValidateWindowValues(t *testing.T) {
+	got, err := ValidateWindowValues(map[string]string{"window": "1312"})
+	if err != nil || got["window"] != "1312" {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	for name, vals := range map[string]map[string]string{
+		"none":          {},
+		"other name":    {"hwnd": "1312"},
+		"extra":         {"window": "1312", "x": "1"},
+		"not a number":  {"window": "notepad"},
+		"leading zero":  {"window": "01312"},
+		"zero":          {"window": "0"},
+		"negative":      {"window": "-5"},
+		"too long":      {"window": strings.Repeat("9", 21)},
+		"spaces around": {"window": " 1312"},
+	} {
+		if _, err := ValidateWindowValues(vals); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestDescribeWindowsSaysTitlesLeave(t *testing.T) {
+	text := Describe(Definition{Name: "Windows", Kind: KindWindows, TimeoutSeconds: 5})
+	if !strings.Contains(text, "WINDOW TITLES") || !strings.Contains(text, "to the front") {
+		t.Fatalf("describe: %s", text)
 	}
 }
 
